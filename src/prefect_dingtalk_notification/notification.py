@@ -5,7 +5,7 @@ import time
 
 import httpx
 from prefect.blocks.abstract import NotificationBlock, NotificationError
-from pydantic import BaseModel, Field, SecretStr, ValidationError
+from pydantic import BaseModel, Field, HttpUrl, SecretStr, ValidationError
 
 
 class DingTalkCustomRobotGroupWebhookResponse(BaseModel):
@@ -26,7 +26,7 @@ class DingTalkCustomRobotGroupWebhookNotification(NotificationBlock):
     """
 
     _block_type_name = "DingTalk Robot Notification"
-    _logo_url = "https://img.alicdn.com/imgextra/i3/O1CN017PqYP51OX3bSJGxQY_!!6000000001714-2-tps-200-200.png"
+    _logo_url = HttpUrl("https://img.alicdn.com/imgextra/i3/O1CN017PqYP51OX3bSJGxQY_!!6000000001714-2-tps-200-200.png")
     _description = "钉钉自定义机器人-使用Webhook (https://open.dingtalk.com/document/development/custom-robots-send-group-messages)"
 
     base_url: str = Field(
