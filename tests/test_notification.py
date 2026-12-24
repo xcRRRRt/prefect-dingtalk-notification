@@ -141,8 +141,7 @@ async def test_notify_converts_network_errors_without_leaking_credentials(
 
     assert route.call_count == 1
     assert captured.value.log == (
-        "DingTalkCustomRobotGroupWebhookNotification notify request failed "
-        f"({detail})"
+        f"DingTalkCustomRobotGroupWebhookNotification notify request failed ({detail})"
     )
     _assert_redacted(
         caplog,
@@ -158,7 +157,9 @@ async def test_notify_converts_network_errors_without_leaking_credentials(
         pytest.param(b"not JSON", id="not-json"),
         pytest.param(b'{"errmsg":"ok"}', id="missing-errcode"),
         pytest.param(b'{"errcode":0}', id="missing-errmsg"),
-        pytest.param(b'{"errcode":"not-an-integer","errmsg":"ok"}', id="invalid-errcode"),
+        pytest.param(
+            b'{"errcode":"not-an-integer","errmsg":"ok"}', id="invalid-errcode"
+        ),
     ],
 )
 async def test_notify_rejects_malformed_dingtalk_responses(
