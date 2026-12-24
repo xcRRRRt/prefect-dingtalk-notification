@@ -1,6 +1,6 @@
 # prefect-dingtalk-notification
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Prefect](https://img.shields.io/badge/Prefect-3-0B3B82?logo=prefect&logoColor=white)](https://docs.prefect.io/)
 
 一个用于 [Prefect](https://www.prefect.io/) 的钉钉自定义机器人通知 Block
@@ -118,4 +118,56 @@ emit_event(
         "environment": "ci",
     },
 )
+```
+
+### 完整示例: 在 flow 运行失败时发送通知
+
+以下示例在替换 `<access_token>` 和 `<secret>` 后可直接使用!
+运行该代码以添加 block 和 automation, 它会在flow run失败后自动发送通知!
+
+![full-example](assets/full-example.png)
+
+```python
+from prefect.automations import Automation, EventTrigger, SendNotification
+from prefect_dingtalk_notification import DingTalkCustomRobotGroupWebhookNotification
+
+notification_block = DingTalkCustomRobotGroupWebhookNotification(
+    access_token="<access_token>",
+    secret="<secret>",
+)
+block_id = notification_block.save("dingtalk")
+
+# 必须添加 'tojson' ! prefect会先渲染jinja2模板, 然后再调用 DingTalkCustomRobotGroupWebhookNotification.notify. 复杂的消息可能会损坏json格式, 从而导致通知发送失败
+body = """{
+    "msgtype": "markdown",
+    "markdown": {
+    "title": {{ (flow.name ~ " " ~ flow_run.state.name) | tojson }},
+    "text": {{ (
+        "# " ~ flow.name ~ " " ~ flow_run.state.name
+        ~ "\\n- run: " ~ flow_run.name
+        ~ "\\n- state: " ~ flow_run.state.name
+        ~ "\\n- message: " ~ (flow_run.state.message | default("无", true))
+        ~ "\\n- [查看运行](" ~ (flow_run | ui_url | default("", true)) ~ ")"
+    ) | tojson }}
+    }
+}"""
+
+automation = Automation(
+    name="dingtalk-flow-run-failure",
+    trigger=EventTrigger(
+        expect=[
+            "prefect.flow-run.TimedOut",
+            "prefect.flow-run.Crashed",
+            "prefect.flow-run.Failed",
+        ],
+        match={"prefect.resource.id": "prefect.flow-run.*"},
+    ),
+    actions=[
+        SendNotification(
+            block_document_id=block_id,  # type: ignore
+            subject="",  # leave blank
+            body=body,
+        )
+    ],
+).create()
 ```
